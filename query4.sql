@@ -1,0 +1,3 @@
+-- Query 4: Which marketeer has the highest average ticket sales per promotion, and how does this compare to the average ticket sales per promotion for all marketeers, relative to how many times they have done promotions?
+
+    -- This query allows the business to identify which marketeer is most effective at driving ticket sales, and how their performance compares to the average marketeer. This information can be used to inform marketing strategies and promotional efforts.
