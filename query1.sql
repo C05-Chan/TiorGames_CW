@@ -7,12 +7,13 @@ SELECT
     ROUND(100.0 * TotalSales / NULLIF(TotalSalesAll,0), 2) AS ImpactPercent,
     RANK() OVER (ORDER BY TotalSales DESC) AS ImpactRank,
     DENSE_RANK() OVER (ORDER BY TotalSales DESC) AS DenseRank,
+    
     CASE
         WHEN PctRank >= 0.7 THEN 'Very High'
         WHEN PctRank >= 0.5 THEN 'High'
         WHEN PctRank >= 0.3 THEN 'Medium'
         ELSE 'Low'
-    END AS ImpactLevel
+    END AS "Impact Level"
 FROM (
     SELECT
         Dimension,

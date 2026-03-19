@@ -1,4 +1,4 @@
 
--- Query 6: Which clubs have the highest average player performance in terms of kills, assists, and deaths, and how does the experience level of their coaches relate to these performance metrics?
+-- Query 6: Rank clubs have the highest average player performance in terms of kills, assists, and deaths, and how does the experience level of their coaches relate to these performance metrics?
 
     -- This query allows the business to identify which clubs have the highest average player performance, and how the experience level of their coaches may be related to these performance metrics. This information can be used to inform decisions about balance brackets or tournament formats to maintain the competitive integrity of the game and ensure that players are matched against opponents of similar skill levels, which can increase player satisfaction and engagement. Also, this could be track the raising star plays or strong clubs to market on social media and increase the visibility of the game and its players, which can help attract new players and retain existing ones.

@@ -85,14 +85,17 @@ Select * from HighlightDim;
 
 SELECT * FROM GameFact;
 Select * from EventDim;
-select * from EventFact;
+SELECT * FROM ClubDim;
 
+select * from EventFact;
+select EVENTID, SUM(SpectatorsNumber) from EventFact GROUP BY EventID;
 select * from TimeDim;
 SELECT * FROM DateDim;
 
 select * from TicketDim;
-
 Select * from StadiumDim;
+Select StadiumName, MAX(StadiumCapacity) from StadiumDim group by StadiumName;
+
 select * from PauseDim;
 
 
@@ -190,8 +193,10 @@ FROM MatchTeams
 GROUP BY EventID, GameResult
 ORDER BY EventID;
 
-SELECT * FROM GameFact;
+SELECT * FROM GameFact WHERE StadiumID = 10;
+select * from PauseDim;
 SELECT * FROM EventFact;
+SELECT * FROM StadiumDim;
 SELECT * FROM EventDim;
 SELECT * FROM TicketDim;
 SELECT * FROM GameDim;
@@ -201,7 +206,7 @@ SELECT * FROM AwardDim;
 SELECT * FROM CoachDim;
 SELECT * FROM OnlineSalesFact;
 SELECT * FROM RefundFact;
-SELECT * FROM StadiumDim;
+
 
 SELECT * FROM PlayerDim;
 
@@ -211,9 +216,146 @@ JOIN EventDim E ON GF.EventID = E.EventID
 JOIN DateDim D ON GF.DateID = D.DateID
 WHERE D.DateYear <> E.EventYear;
 
+SELECT * From MarketeerDim;
+SELECT * FROM PromotionDim;
+SELECT 
+    e.EventID,
+    e.EventName,
+    e.EventYear,
+    ds.DateValue AS StartDate,
+    de.DateValue AS EndDate
+FROM EventDim e
+JOIN DateDim ds 
+    ON e.EventStartDateID = ds.DateID
+JOIN DateDim de 
+    ON e.EventEndDateID = de.DateID;
 
 SELECT
     CONCAT(EventName, ' ', EventYear) AS Event,
     StadiumName,
     StadiumCapacity,
+    LocationCity,
+    Country
+FROM GameFact GF
+JOIN StadiumDim SD ON GF.StadiumID = SD.StadiumID
+JOIN EventDim ED ON GF.EventID = ED.EventID 
+JOIN LocationDim LD ON SD.StadiumLocationID = LD.LocationID
+GROUP BY
+    EventName,
+    EventYear,
+    StadiumName,
+    StadiumCapacity,
+    LocationCity,
+    Country
+ORDER BY
+    EventYear DESC,
+    EventName ASC,
+    StadiumName ASC;
+
     
+
+SELECT TOP 20
+    GameID,
+    GameDuration,
+    GameNumberOfPause,
+    GameDurationOfPause
+FROM GameFact
+WHERE GameNumberOfPause > 0;
+
+
+SELECT * FROM GameFact;
+SELECT * FROM ChampionItemDim;
+SELECT * from eventdim;
+
+SELECT * FROM PlayerInGameDim;
+SELECT * FROM HighlightDim;
+
+SELECT * FROM ChampionDim;
+SELECT * FROM PersonalRecordDim;
+
+SELECT * FROM ChampionItemDim;
+
+SELECT *
+FROM ChampionDim
+WHERE ChampionType LIKE '%ranged assassin%';
+
+
+SELECT
+    gf.GameID,
+    gf.EventID,
+    pigd.PlayerInGameID,
+    pigd.ChampionID AS PigD_ChampionID,
+    cd.ChampionName,
+    cd.ChampionReleaseDate,
+    hd.HighlightType,
+    prd.PRKills,
+    prd.PRDeaths,
+    prd.PRAssists,
+    cid.ChampionItemID
+FROM GameFact gf
+JOIN PlayerInGameDim pigd ON gf.GameID = pigd.GameID
+JOIN ChampionDim cd ON pigd.ChampionID = cd.ChampionID
+LEFT JOIN HighlightDim hd ON gf.HighlightID = hd.HighlightID
+LEFT JOIN PersonalRecordDim prd ON pigd.PRID = prd.PRID
+LEFT JOIN ChampionInGameSpecDim cigsd ON pigd.PlayerInGameID = cigsd.PlayerInGameID
+LEFT JOIN ChampionItemDim cid ON cigsd.ChampionItemID = cid.ChampionItemID;
+
+
+SELECT
+    COALESCE(CONCAT(sd.StadiumName, ', ', ld.LocationCity), 'All Venue') "Venue Event",
+    COALESCE(CAST(MONTH(dd.DateValue) AS CHAR ), 'All Month') "Month",
+    COALESCE(CAST(YEAR(dd.DateValue) AS CHAR), 'All Year') "Year",
+    SUM(ef.TicketsSold) "Ticket Sold",
+    SUM(ef.PromotionCost) "Promotion Cost",
+    SUM(ef.PromotionRevenue) "Promotion Ravenue",
+    SUM(ef.PromotionRevenue - ef.PromotionCost) "Profit"
+FROM
+    EventFact ef
+    JOIN EventDim ed ON ef.EventID = ed.EventID
+    JOIN DateDim dd ON ed.EventStartDateID = dd.DateID
+    JOIN StadiumDim sd ON ef.EventID = ed.EventID 
+    JOIN LocationDim ld ON sd.StadiumLocationID = ld.LocationID
+GROUP BY CUBE(
+    CONCAT(sd.StadiumName, ', ', ld.LocationCity),
+    MONTH(dd.DateValue),
+    YEAR(dd.DateValue)
+)
+
+SELECT
+    ed.EventName,
+    ed.EventYear,
+    gd.GameID,
+    gd.GameStage,
+    sd.StadiumName,
+    ld.LocationCity,
+    ld.Country
+FROM GameFact gf
+JOIN EventDim ed
+    ON gf.EventID = ed.EventID
+JOIN GameDim gd
+    ON gf.GameID = gd.GameID
+JOIN StadiumDim sd
+    ON gf.StadiumID = sd.StadiumID
+JOIN LocationDim ld
+    ON sd.StadiumLocationID = ld.LocationID
+ORDER BY
+    ed.EventYear,
+    ed.EventName,
+    gd.GameID;
+
+SELECT 
+    gf.GameID,
+    ed.EventName,
+    ed.EventYear
+FROM GameFact gf
+JOIN EventDim ed
+    ON gf.EventID = ed.EventID
+WHERE gf.GameID IN (
+    SELECT GameID
+    FROM GameFact
+    GROUP BY GameID
+    HAVING COUNT(DISTINCT EventID) > 1
+)
+ORDER BY gf.GameID, ed.EventYear;
+
+SELECT * FROM PlayerInGameDim;
