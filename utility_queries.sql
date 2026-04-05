@@ -9,7 +9,13 @@ JOIN EventDim on EventFact.EventID = EventDim.EventID
 Join TicketDim on EventFact.TicketID = TicketDim.TicketID
 GROUP BY EventName, TicketEvent;
 
+SELECT * FROM Event
 
+
+SELECT * FROM EVENTFACT JOIN EVENTDIM ON EVENTFACT.EVENTID = EVENTDIM.EVENTID;
+
+WHERE EventYear = 2018 OR EventYear = 2016;
+SELECT DISTINCT TicketEvent FROM TicketDim;
 -- Datatype of a column
 SELECT 
     COLUMN_NAME,
@@ -23,7 +29,7 @@ SELECT
     TABLE_SCHEMA,
     TABLE_NAME,
     COLUMN_NAME
-FROM INFORMATION_SCHEMA.COLUMNS
+FROM INFORMATION_SCHEMA.COLUMN
 WHERE COLUMN_NAME = 'YourColumnName';
 
 SELECT SCHEMA_NAME();
@@ -132,7 +138,7 @@ ORDER BY
 
 
 
-SELECT GameTeam, GameResult From GameFact;
+SELECT * From GameFact;
 SELECT * FROM HighlightDim;
 SELECT * FROM AwardDim join EventDim on AwardDim.AwardEventID = EventDim.EventID;
 
@@ -359,3 +365,373 @@ WHERE gf.GameID IN (
 ORDER BY gf.GameID, ed.EventYear;
 
 SELECT * FROM PlayerInGameDim;
+
+SELECT * FROM PlayerInGameDim
+
+Select * from PlayerInGameDim pigd
+JOIN ChampionDim cd ON pigd.ChampionID = cd.ChampionID
+JOIN GameFact gf ON pigd.GameID = gf.GameID
+JOIN EventDim ed ON gf.EventID = ed.EventID;
+
+select ed.EventName, ed.EventID, ed.EventYear, gf.GameID from EventDim ed
+join GameFact gf on ed.EventID = gf.EventID
+GROUP BY ed.EventName, ed.EventID, ed.EventYear, gf.GameID
+HAVING 
+    ed.eventID = 1 OR ed.eventID = 10;
+
+select * from EventDim JOIN GameFact ON EventDim.EventID = GameFact.EventID
+WHERE EventYear = 2018 OR EventYear = 2016;
+
+SELECT 
+    ed.EventYear,
+    COUNT(DISTINCT gf.GameID) AS TotalGames
+FROM GameFact gf
+JOIN EventDim ed ON gf.EventID = ed.EventID
+GROUP BY ed.EventYear;
+
+SELECT 
+    pigd.PlayerInGamePositionInGame AS Role,
+    cd.ChampionType
+FROM PlayerInGameDim pigd
+JOIN ChampionDim cd ON pigd.ChampionID = cd.ChampionID
+JOIN GameFact gf ON pigd.GameID = gf.GameID
+JOIN EventDim ed ON gf.EventID = ed.EventID
+WHERE
+    ed.EventYear = (SELECT MAX(EventYear) FROM EventDim)
+    OR ed.EventYear = (SELECT MAX(EventYear) - 1 FROM EventDim);
+
+
+SELECT avg(gf.GameDuration) AS AvgGameDuration
+FROM GameFact gf;
+
+SELECT * FROM HighlightDim;
+
+SELECT  
+    PlayerInGameDim.PlayerInGamePositionInGame AS Role,
+    ChampionDim.ChampionType,
+    ChampionItemDim.ChampionItemName
+FROM PlayerInGameDim
+JOIN ChampionDim ON PlayerInGameDim.ChampionID = ChampionDim.ChampionID
+JOIN ChampionInGameSpecDim ON PlayerInGameDim.PlayerInGameID = ChampionInGameSpecDim.PlayerInGameID
+JOIN ChampionItemDim ON ChampionInGameSpecDim.ChampionItemID = ChampionItemDim.ChampionItemID
+WHERE
+    GameID = 1;
+
+select * from PromotionDim JOIN MarketeerDim ON PromotionDim.MarketeerID = MarketeerDim.MarketeerID
+JOIN EventFact ON PromotionDim.PromotionID = EventFact.PromotionID
+JOIN EventDim ON EventFact.EventID = EventDim.EventID;
+
+SELECT * FROM EVENTFACT ORDER BY EventID, PROMOTIONID;
+
+SELECT *
+FROM (
+    SELECT DISTINCT EventID, PromotionID, TicketID, TicketsSold
+    FROM EventFact
+) t
+ORDER BY EventID;
+SELECT COUNT(*) 
+FROM (
+    SELECT PromotionID
+    FROM EventFact
+    GROUP BY PromotionID
+) t;
+
+SELECT 
+    AVG(TicketsSold) AS AvgTicketsPerPromotion
+FROM (
+    SELECT PromotionID, MAX(TicketsSold) AS TicketsSold
+    FROM EventFact
+    GROUP BY PromotionID
+) t;
+
+SELECT PromotionID, TicketID, SUM(TicketsSold)
+FROM EventFact
+GROUP BY PromotionID, TicketID
+
+SELECT 
+    MIN(TicketsSold),
+    MAX(TicketsSold),
+    AVG(TicketsSold)
+FROM (
+    SELECT PromotionID, TicketID, SUM(TicketsSold) AS TicketsSold
+    FROM EventFact
+    GROUP BY PromotionID, TicketID
+) x;
+
+SELECT 
+    TicketsSold
+FROM (
+    SELECT PromotionID, TicketID, SUM(TicketsSold) AS TicketsSold
+    FROM EventFact
+    GROUP BY PromotionID, TicketID
+) x
+ORDER BY TicketsSold DESC;
+
+select * from eventFact join PromotionDim on EventFact.PromotionID = PromotionDim.PromotionID where PromotionType = 'Sales Promotion';
+
+select distinct cd.championType from ChampionDim cd;;
+
+SELECT * FROM ClubDim;
+SELECT * FROM CoachDim;
+select * from ClubCoachDim JOIN CoachDim ON CoachDim.CoachID = ClubCoachDim.CoachID
+
+select * from CoachDim JOIN AwardDim ON CoachDim.CoachHigherAwardID = AwardDim.AwardID JOIN EventDim ON AwardDim.AwardEventID = EventDim.EventID;
+
+
+select * from ChampionDim;
+
+
+SELECT 
+    cod.CoachID,
+    COUNT(*) AS AwardsWon
+FROM CoachDim cod
+JOIN AwardDim ad 
+    ON cod.CoachHigherAwardID = ad.AwardID
+WHERE ad.AwardValueInPND = (
+    SELECT MAX(ad2.AwardValueInPND)
+    FROM AwardDim ad2
+    WHERE ad2.AwardEventID = ad.AwardEventID
+)
+GROUP BY cod.CoachID;
+
+SELECT * FROM ClubDim;
+
+
+SELECT 
+    ad.AwardEventID
+FROM AwardDim ad
+WHERE ad.AwardValueInPND = (
+    SELECT MAX(ad2.AwardValueInPND)
+    FROM AwardDim ad2
+    WHERE ad2.AwardEventID = ad.AwardEventID
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM CoachDim cod
+    WHERE cod.CoachHigherAwardID = ad.AwardID
+);
+
+SELECT * FROM ClubCoachDim;
+
+SELECT 
+    ad.AwardID,
+    ad.AwardEventID,
+    ad.AwardValueInPND,
+    CASE
+        WHEN CUME_DIST() OVER (
+                PARTITION BY ad.AwardEventID
+                ORDER BY ad.AwardValueInPND
+            ) <= 0.33 THEN 'Small Award'
+        WHEN CUME_DIST() OVER (
+                PARTITION BY ad.AwardEventID
+                ORDER BY ad.AwardValueInPND
+            ) <= 0.66 THEN 'Medium Award'
+        ELSE 'Big Award'
+    END AS AwardSize
+FROM AwardDim ad
+ORDER BY ad.AwardEventID, ad.AwardValueInPND;
+
+
+SELECT
+    cd2.CoachName,
+    ac.AwardSize,
+    COUNT(*) AS AwardCount
+FROM CoachDim cd2
+LEFT JOIN AwardDim ad ON cd2.CoachHigherAwardID = ad.AwardID
+LEFT JOIN (
+    SELECT 
+        ad.AwardID,
+        CASE
+            WHEN CUME_DIST() OVER (
+                    PARTITION BY ad.AwardEventID
+                    ORDER BY ad.AwardValueInPND
+                ) <= 0.33 THEN 'Small Award'
+            WHEN CUME_DIST() OVER (
+                    PARTITION BY ad.AwardEventID
+                    ORDER BY ad.AwardValueInPND
+                ) <= 0.66 THEN 'Medium Award'
+            ELSE 'Big Award'
+        END AS AwardSize
+    FROM AwardDim ad
+) ac ON cd2.CoachHigherAwardID = ac.AwardID
+GROUP BY cd2.CoachName, ac.AwardSize
+ORDER BY cd2.CoachName, ac.AwardSize;
+
+SELECT 
+    cd.ClubName,
+    COUNT(*) AS ActiveCoachCount
+FROM ClubDim cd
+JOIN ClubCoachDim ccd 
+    ON cd.ClubID = ccd.ClubID
+    AND ccd.CoachEndDate IS NULL
+GROUP BY cd.ClubName
+ORDER BY ActiveCoachCount DESC;
+
+SELECT
+    cd.ClubName,
+    COUNT(DISTINCT cd2.CoachID) AS DistinctCoaches,
+    COUNT(DISTINCT ac.AwardID) AS DistinctAwards
+FROM PlayerInGameDim pigd
+JOIN ClubDim cd ON pigd.ClubID = cd.ClubID
+JOIN ClubCoachDim ccd ON cd.ClubID = ccd.ClubID AND ccd.CoachEndDate IS NULL
+JOIN CoachDim cd2 ON ccd.CoachID = cd2.CoachID
+LEFT JOIN (
+    SELECT 
+        ad.AwardID,
+        CASE
+            WHEN CUME_DIST() OVER (
+                    PARTITION BY ad.AwardEventID
+                    ORDER BY ad.AwardValueInPND
+                ) <= 0.33 THEN 'Small Award'
+            WHEN CUME_DIST() OVER (
+                    PARTITION BY ad.AwardEventID
+                    ORDER BY ad.AwardValueInPND
+                ) <= 0.66 THEN 'Medium Award'
+            ELSE 'Big Award'
+        END AS AwardSize
+    FROM AwardDim ad
+) ac ON cd2.CoachHigherAwardID = ac.AwardID
+GROUP BY cd.ClubName;
+
+WITH AwardClass AS (
+    SELECT 
+        ad.AwardID,
+        CASE
+            WHEN CUME_DIST() OVER (
+                    PARTITION BY ad.AwardEventID
+                    ORDER BY ad.AwardValueInPND
+                ) <= 0.33 THEN 'Small Award'
+            WHEN CUME_DIST() OVER (
+                    PARTITION BY ad.AwardEventID
+                    ORDER BY ad.AwardValueInPND
+                ) <= 0.66 THEN 'Medium Award'
+            ELSE 'Big Award'
+        END AS AwardSize
+    FROM AwardDim ad
+)
+
+SELECT
+    cd.ClubName,
+    cd2.CoachName,
+    ac.AwardSize
+FROM ClubCoachDim ccd
+JOIN ClubDim cd 
+    ON ccd.ClubID = cd.ClubID
+JOIN CoachDim cd2 
+    ON ccd.CoachID = cd2.CoachID
+LEFT JOIN AwardClass ac 
+    ON cd2.CoachHigherAwardID = ac.AwardID
+WHERE ccd.CoachEndDate IS NULL
+ORDER BY cd.ClubName, cd2.CoachName;
+
+SELECT 
+    cd.ClubName,
+    COUNT(*) AS JoinedRows
+FROM PlayerInGameDim pigd
+JOIN ClubDim cd ON pigd.ClubID = cd.ClubID
+JOIN ClubCoachDim ccd ON cd.ClubID = ccd.ClubID AND ccd.CoachEndDate IS NULL
+JOIN CoachDim cd2 ON ccd.CoachID = cd2.CoachID
+LEFT JOIN AwardDim ac ON cd2.CoachHigherAwardID = ac.AwardID
+GROUP BY cd.ClubName
+ORDER BY JoinedRows DESC;
+
+
+SELECT 
+    ClubName,
+    String_Agg(CoachPosition, ', ') AS CoachPositions
+FROM 
+    ClubDim cd
+    JOIN ClubCoachDim ccd ON cd.ClubID = ccd.ClubID
+    JOIN CoachDim cd2 ON ccd.CoachID = cd2.CoachID
+WHERE 
+    ccd.CoachEndDate IS NOT NULL
+GROUP BY cd.ClubName;
+
+WITH player_kd AS (
+    SELECT
+        pig.ClubID,
+        AVG(
+            CASE 
+                WHEN pr.PRDeaths = 0 THEN pr.PRKills
+                ELSE pr.PRKills * 1.0 / pr.PRDeaths
+            END
+        ) AS avg_kd
+    FROM PlayerInGameDim pig
+    JOIN PersonalRecordDim pr 
+        ON pig.PRID = pr.PRID
+    GROUP BY pig.ClubID
+),
+
+coach_exp AS (
+    SELECT
+        cc.ClubID,
+        AVG(c.CoachYearsOfExperience) AS avg_exp
+    FROM ClubCoachDim cc
+    JOIN CoachDim c 
+        ON cc.CoachID = c.CoachID
+    WHERE cc.CoachEndDate IS NULL   -- only current coaches
+    GROUP BY cc.ClubID
+),
+
+combined AS (
+    SELECT
+        cd.ClubID,
+        cd.ClubName,
+        COALESCE(pk.avg_kd, 0) AS avg_kd,
+        COALESCE(ce.avg_exp, 0) AS avg_exp
+    FROM ClubDim cd
+    LEFT JOIN player_kd pk 
+        ON cd.ClubID = pk.ClubID
+    LEFT JOIN coach_exp ce 
+        ON cd.ClubID = ce.ClubID
+),
+
+normalised AS (
+    SELECT
+        ClubID,
+        ClubName,
+        avg_kd,
+        avg_exp,
+
+        -- Normalised K/D
+        (avg_kd - MIN(avg_kd) OVER()) /
+        NULLIF(MAX(avg_kd) OVER() - MIN(avg_kd) OVER(), 0) AS kd_norm,
+
+        -- Normalised Experience
+        (avg_exp - MIN(avg_exp) OVER()) /
+        NULLIF(MAX(avg_exp) OVER() - MIN(avg_exp) OVER(), 0) AS exp_norm
+
+    FROM combined
+)
+
+SELECT
+    ClubName,
+    avg_kd,
+    avg_exp,
+    kd_norm,
+    exp_norm,
+
+    -- 50/50 weighting
+    (0.5 * kd_norm + 0.5 * exp_norm) AS team_strength
+
+FROM normalised
+ORDER BY team_strength DESC;
+
+SELECT * FROM ClubCoachDim;
+
+select * from awardDim;
+select * from eventDim;
+
+SELECT 
+    ad.AwardEventID,
+    ad.AwardValueInPND,
+    cod.CoachID
+FROM AwardDim ad
+JOIN CoachDim cod ON cod.CoachHigherAwardID = ad.AwardID
+WHERE ad.AwardValueInPND = (
+    SELECT MAX(ad2.AwardValueInPND)
+    FROM AwardDim ad2
+    WHERE ad2.AwardEventID = ad.AwardEventID
+)
+ORDER BY 
+    ad.AwardEventID;
