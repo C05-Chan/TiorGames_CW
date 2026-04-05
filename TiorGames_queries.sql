@@ -458,7 +458,8 @@ PIVOT (
         "Support",
         "Tank",
         "Melee Assassin",
-        "Ranged Assassin"
+        "Ranged Assassin",
+        "Other"
     )
 ) AS pvt
 
@@ -522,12 +523,17 @@ ORDER BY
 
 SELECT 
     cld.ClubName AS "Club",
-    PlayersStats.AvgKDA AS "Avg KDA per Club",
-    CoachesImpact.Impact AS "Coaches Impact on Team",
+    playersStats.[Average KDA] AS "Avg KDA per Club",
+    coachesImpact.Impact AS "Coaches Impact on Team",
 
     CASE
         WHEN 
-            ((0.7 * PlayersStats.AvgKDA) +(0.3 * CoachesImpact.Impact))> AVG((0.7 * PlayersStats.AvgKDA) + (0.3 * CoachesImpact.Impact)) OVER () THEN 'Upper Bracket'
+            ((0.7 * playersStats.[Average KDA])+(0.3 * ISNULL(coachesImpact.Impact, 0))) 
+            >= 
+            AVG(
+                (0.7 * playersStats.[Average KDA]) + (0.3 * coachesImpact.Impact)
+            ) 
+            OVER () THEN 'Upper and Middle Bracket'
         ELSE 'Lower Bracket'
     END AS "Performance Category"
 
@@ -538,14 +544,18 @@ FROM
     LEFT JOIN (
         SELECT 
             pigd.ClubID AS ClubID,
-            AVG((prd.PRKills + prd.PRAssists) * 1.0 / NULLIF(prd.PRDeaths, 0)) AS AvgKDA
+
+            AVG(
+                (prd.PRKills + prd.PRAssists) * 1.0 / NULLIF(prd.PRDeaths, 0)
+            ) AS [Average KDA]
 
         FROM 
-            EventDim AS ed
-            LEFT JOIN DateDim AS dd ON ed.EventEndDateID = dd.DateID
-            LEFT JOIN GameFact AS gf ON ed.EventID = gf.EventID
+            GameFact AS gf
             LEFT JOIN PlayerInGameDim AS pigd ON gf.GameID = pigd.GameID
             LEFT JOIN PersonalRecordDim AS prd ON pigd.PRID = prd.PRID
+            LEFT JOIN EventDim AS ed ON gf.EventID = ed.EventID
+            LEFT JOIN DateDim AS dd ON ed.EventEndDateID = dd.DateID
+
 
         WHERE dd.DateValue = (
             SELECT 
@@ -558,18 +568,19 @@ FROM
         GROUP BY 
             pigd.ClubID
 
-    ) AS PlayersStats ON cld.ClubID = PlayersStats.ClubID
+    ) AS playersStats ON cld.ClubID = playersStats.ClubID
 
     LEFT JOIN (
         SELECT 
             ccd.ClubID AS ClubID,
 
             AVG(
-                CASE 
+                (CASE 
                     WHEN ccd.CoachPosition = 'head coach' THEN 3
                     WHEN ccd.CoachPosition = 'strategic coach' THEN 2
                     ELSE 1
-                END * cod.CoachYearsOfExperience
+                END)
+                * cod.CoachYearsOfExperience
             ) AS Impact
 
         FROM 
@@ -581,7 +592,8 @@ FROM
 
         GROUP BY 
             ccd.ClubID
-    ) AS CoachesImpact ON cld.ClubID = CoachesImpact.ClubID
+    ) AS coachesImpact ON cld.ClubID = coachesImpact.ClubID
 
     WHERE 
-        PlayersStats.AvgKDA IS NOT NULL;
+        playersStats.[Average KDA] IS NOT NULL;
+
